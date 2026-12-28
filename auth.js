@@ -6,7 +6,8 @@ import {
   signOut,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  updateProfile
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const header = document.querySelector(".topbar");
@@ -39,10 +40,22 @@ function openAuth() {
       </div>
       <div id="emailPanel">
         <p id="emailIntro" style="color:#b8b9c8;font-size:13px;line-height:1.7">بە ئیمەیڵ و وشەی نهێنی بچۆ ژوورەوە.</p>
+        <div id="signupFields" hidden>
+          <label for="authFirstName">ناو</label>
+          <input id="authFirstName" type="text" autocomplete="given-name" placeholder="ناوی خۆت" style="box-sizing:border-box;width:100%;margin:8px 0 14px;padding:13px;border:1px solid #ffffff25;border-radius:11px;background:#10111a;color:#fff;font:inherit">
+          <label for="authLastName">پاشناو</label>
+          <input id="authLastName" type="text" autocomplete="family-name" placeholder="پاشناوی خۆت" style="box-sizing:border-box;width:100%;margin:8px 0 14px;padding:13px;border:1px solid #ffffff25;border-radius:11px;background:#10111a;color:#fff;font:inherit">
+          <label for="authSignupPhone">ژمارەی مۆبایل</label>
+          <input id="authSignupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+9647500000000" style="box-sizing:border-box;width:100%;margin:8px 0 14px;padding:13px;border:1px solid #ffffff25;border-radius:11px;background:#10111a;color:#fff;font:inherit">
+        </div>
         <label for="authEmail">ئیمەیڵ</label>
         <input id="authEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" style="box-sizing:border-box;width:100%;margin:8px 0 14px;padding:13px;border:1px solid #ffffff25;border-radius:11px;background:#10111a;color:#fff;font:inherit">
         <label for="authPassword">وشەی نهێنی</label>
         <input id="authPassword" type="password" autocomplete="current-password" placeholder="وشەی نهێنی" style="box-sizing:border-box;width:100%;margin:8px 0 14px;padding:13px;border:1px solid #ffffff25;border-radius:11px;background:#10111a;color:#fff;font:inherit">
+        <div id="confirmPasswordWrap" hidden>
+          <label for="authPasswordConfirm">دووبارە وشەی نهێنی</label>
+          <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="هەمان وشەی نهێنی دووبارە بنووسە" style="box-sizing:border-box;width:100%;margin:8px 0 14px;padding:13px;border:1px solid #ffffff25;border-radius:11px;background:#10111a;color:#fff;font:inherit">
+        </div>
         <button id="emailSubmit" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:#795be8;color:#fff;font-weight:800">چوونەژوورەوە</button>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap">
           <button id="emailMode" type="button" style="border:0;background:transparent;color:#c7baff;font:inherit;font-size:13px">هەژماری نوێ دروست بکە</button>
@@ -102,8 +115,10 @@ function switchMethod(method) {
 function toggleEmailMode() {
   emailMode = emailMode === "signin" ? "signup" : "signin";
   modal.querySelector("#emailIntro").textContent = emailMode === "signin"
-    ? "بە ئیمەیڵ و وشەی نهێنی بچۆ ژوورەوە."
-    : "بۆ دروستکردنی هەژماری نوێ، ئیمەیڵ و وشەی نهێنی بنووسە.";
+    ? "ئیمەیڵ و وشەی نهێنی بنووسە؛ ڕاستەوخۆ دەچیتە ژوورەوە."
+    : "زانیارییەکان پڕ بکەرەوە بۆ دروستکردنی هەژماری نوێ.";
+  modal.querySelector("#signupFields").hidden = emailMode !== "signup";
+  modal.querySelector("#confirmPasswordWrap").hidden = emailMode !== "signup";
   modal.querySelector("#emailSubmit").textContent = emailMode === "signin" ? "چوونەژوورەوە" : "دروستکردنی هەژمار";
   modal.querySelector("#emailMode").textContent = emailMode === "signin" ? "هەژماری نوێ دروست بکە" : "هەژمارت هەیە؟ بچۆ ژوورەوە";
   modal.querySelector("#forgotPassword").hidden = emailMode !== "signin";
@@ -113,14 +128,26 @@ function toggleEmailMode() {
 async function submitEmail() {
   const email = modal.querySelector("#authEmail").value.trim();
   const password = modal.querySelector("#authPassword").value;
+  const firstName = emailMode === "signup" ? modal.querySelector("#authFirstName").value.trim() : "";
+  const lastName = emailMode === "signup" ? modal.querySelector("#authLastName").value.trim() : "";
+  const phone = emailMode === "signup" ? modal.querySelector("#authSignupPhone").value.trim() : "";
+  const passwordConfirm = emailMode === "signup" ? modal.querySelector("#authPasswordConfirm").value : "";
+  if (emailMode === "signup" && (!firstName || !lastName)) return setStatus("تکایە ناو و پاشناو بنووسە.");
+  if (emailMode === "signup" && !/^\+[1-9]\d{7,14}$/.test(phone)) return setStatus("ژمارەی مۆبایل بە کۆدی وڵات بنووسە، وەک +9647500000000.");
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setStatus("تکایە ئیمەیڵێکی دروست بنووسە.");
   if (password.length < 6) return setStatus("وشەی نهێنی دەبێت لانیکەم ٦ پیت بێت.");
+  if (emailMode === "signup" && password !== passwordConfirm) return setStatus("دوو وشەی نهێنییەکە وەک یەک نین.");
   const button = modal.querySelector("#emailSubmit");
   button.disabled = true;
   setStatus("تکایە چاوەڕێ بکە...");
   try {
-    if (emailMode === "signup") await createUserWithEmailAndPassword(auth, email, password);
-    else await signInWithEmailAndPassword(auth, email, password);
+    if (emailMode === "signup") {
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(credential.user, { displayName: firstName + " " + lastName });
+      // Phone collection is shown in signup; secure cross-device storage will be enabled with the user's database rules.
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
     closeAuth();
   } catch (error) {
     const messages = {
