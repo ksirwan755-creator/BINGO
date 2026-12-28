@@ -7,6 +7,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  sendEmailVerification,
   updateProfile
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
@@ -23,6 +24,7 @@ let confirmation = null;
 let modal = null;
 let authMethod = "email";
 let emailMode = "signin";
+let authFlowBusy = false;
 
 function openAuth() {
   closeAuth(true);
@@ -141,14 +143,24 @@ async function submitEmail() {
   if (emailMode === "signup" && password !== passwordConfirm) return setStatus("دوو وشەی نهێنییەکە وەک یەک نین.");
   const button = modal.querySelector("#emailSubmit");
   button.disabled = true;
+  authFlowBusy = true;
   setStatus("تکایە چاوەڕێ بکە...");
   try {
     if (emailMode === "signup") {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(credential.user, { displayName: firstName + " " + lastName });
-      // Phone collection is shown in signup; secure cross-device storage will be enabled with the user's database rules.
+      await sendEmailVerification(credential.user);
+      await signOut(auth);
+      emailMode = "signin";
+      openAuth();
+      setStatus("هەژمارەکەت دروست بوو. لینکێکی پشتڕاستکردنەوەمان بۆ ئیمەیڵەکەت نارد. سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە، پاشان بچۆ ژوورەوە.");
+      return;
     } else {
-      await signInWithEmailAndPassword(auth, email, password);
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      if (!credential.user.emailVerified) {
+        await signOut(auth);
+        return setStatus("ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. لینکەکەی ناو ئیمەیڵەکەت بکەرەوە، پاشان دووبارە بچۆ ژوورەوە.");
+      }
     }
     closeAuth();
   } catch (error) {
@@ -160,7 +172,10 @@ async function submitEmail() {
       "auth/network-request-failed": "پەیوەندی ئینتەرنێت کێشەی هەیە."
     };
     setStatus(messages[error.code] || "هەڵە ڕوویدا: " + error.message);
-  } finally { button.disabled = false; }
+  } finally {
+    authFlowBusy = false;
+    if (button.isConnected) button.disabled = false;
+  }
 }
 async function resetPassword() {
   const email = modal.querySelector("#authEmail").value.trim();
@@ -206,6 +221,7 @@ signInButton.addEventListener("click", async () => {
 onAuthStateChanged(auth, user => {
   signInButton.textContent = user ? "چوونەدەرەوە" : "چوونەژوورەوە";
   signInButton.title = user ? "هەژماری پشتڕاستکراوە" : "بە ئیمەیڵ یان ژمارەی مۆبایل بچۆ ژوورەوە";
+  if (authFlowBusy) return;
   if (user) {
     closeAuth(true);
   } else if (!modal) {
