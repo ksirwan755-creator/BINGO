@@ -25,7 +25,7 @@ let authMethod = "email";
 let emailMode = "signin";
 
 function openAuth() {
-  closeAuth();
+  closeAuth(true);
   modal = document.createElement("div");
   modal.style.cssText = "position:fixed;inset:0;z-index:100;background:#080911eF;display:grid;place-items:center;padding:18px;overflow:auto";
   modal.innerHTML = `
@@ -77,7 +77,8 @@ function openAuth() {
       <p id="authStatus" role="status" style="color:#d7d7e2;font-size:13px;line-height:1.6"></p>
     </section>`;
   document.body.appendChild(modal);
-  modal.querySelector("#authClose").onclick = closeAuth;
+  modal.querySelector("#authClose").hidden = !auth.currentUser;
+  modal.querySelector("#authClose").onclick = () => closeAuth();
   modal.addEventListener("click", e => { if (e.target === modal) closeAuth(); });
   modal.querySelector("#emailTab").onclick = () => switchMethod("email");
   modal.querySelector("#phoneTab").onclick = () => switchMethod("phone");
@@ -91,7 +92,8 @@ function setStatus(message) {
   const node = modal?.querySelector("#authStatus");
   if (node) node.textContent = message;
 }
-function closeAuth() {
+function closeAuth(force = false) {
+  if (!force && !auth.currentUser) return;
   if (verifier) verifier.clear();
   verifier = null;
   confirmation = null;
@@ -204,4 +206,12 @@ signInButton.addEventListener("click", async () => {
 onAuthStateChanged(auth, user => {
   signInButton.textContent = user ? "چوونەدەرەوە" : "چوونەژوورەوە";
   signInButton.title = user ? "هەژماری پشتڕاستکراوە" : "بە ئیمەیڵ یان ژمارەی مۆبایل بچۆ ژوورەوە";
+  if (user) {
+    closeAuth(true);
+  } else if (!modal) {
+    openAuth();
+  } else {
+    const closeButton = modal.querySelector("#authClose");
+    if (closeButton) closeButton.hidden = true;
+  }
 });
