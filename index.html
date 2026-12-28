@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ku">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10111a">
+<title>BINGO</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">B</div><div class="brand-name">BINGO</div></div>
+  <button class="language-button" id="languageBtn"><span>◎</span> کوردی</button>
+</header>
+<section class="welcome">
+  <div class="welcome-copy">
+    <div class="eyebrow" id="eyebrow">یارییەکە ئامادەیە</div>
+    <h1 id="welcomeTitle">بەخێربێیت بۆ <span>BINGO</span></h1>
+    <p id="welcomeText">ژوورەکان ببینە و بەشداری یارییەکان بکە.</p>
+  </div>
+  <div class="bingo-art" aria-hidden="true">
+    <div class="ball ball-one">7</div><div class="ball ball-two">21</div><div class="ball ball-three">34</div><div class="ball ball-four">52</div><div class="ball ball-five">68</div>
+  </div>
+</section>
+<div class="quick-actions">
+  <button class="action-card primary-action" id="roomsShortcut"><span class="action-icon">⌂</span><span><strong id="browseLabel">ژوورەکان ببینە</strong><small id="browseSub">چوونە ژوورەوە بۆ یاری</small></span><span class="action-arrow">‹</span></button>
+  <button class="action-card" id="adminShortcut"><span class="action-icon admin-icon">♙</span><span><strong id="adminLabel">بەشی بەڕێوەبەر</strong><small id="adminSub">تەنها بۆ بەڕێوەبەر</small></span><span class="action-arrow">‹</span></button>
+</div>
+<div class="section-heading"><div><div class="eyebrow" id="roomsEyebrow">یارییەکان</div><h2 id="roomsTitle">ژوورە کراوەکان</h2></div><span class="room-count" id="roomCount">0 ژوور</span></div>
+<section id="roomsList" class="quick-actions">
+  <div class="empty-state"><div class="empty-icon">◎</div><h3 id="emptyTitle">هێشتا ژوورێک نییە</h3><p id="emptyText">کاتێک بەڕێوەبەر ژوورێک دروست بکات، لێرە دەردەکەوێت.</p></div>
+</section>
+<div class="notice"><span class="notice-icon">ⓘ</span><div><strong id="noticeTitle">تێبینی گرنگ</strong><p id="noticeText">ئەم وەشانە تاقیکردنەوەی ناوخۆییە. یاریی ئۆنلاین، پارەدان و دەرکردنی قازانج چالاک نین.</p></div></div>
+</div>
+<nav class="bottom-nav">
+  <a href="#home" class="nav-item active"><span>⌂</span><small id="navHome">سەرەتا</small></a>
+  <a href="#rooms" class="nav-item" id="navRooms"><span>▦</span><small id="navRoomsText">ژوورەکان</small></a>
+  <a href="#admin" class="nav-item" id="navAdmin"><span>♙</span><small id="navAdminText">بەڕێوەبەر</small></a>
+</nav>
+<script src="./app.js"></script>
+</body>
+</html>
