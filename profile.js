@@ -170,7 +170,7 @@ async function openFriends() {
         const img=document.createElement("img");img.src=p.photoURL||avatarOptions[0].url;img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff";
         const name=document.createElement("strong");name.textContent=p.displayName||"Player";name.style.flex="1";
         const send=document.createElement("button");send.textContent=words.send;send.style.cssText="padding:9px;border:0;border-radius:9px;background:#7541c8;color:#fff";
-        send.onclick=async()=>{send.disabled=true;try{const path="friendRequests/"+uid+"/"+activeUser.uid;const oldReq=await get(dbRef(database,path));if(oldReq.exists()){send.textContent=words.exists;return;}await update(dbRef(database,path),{fromUid:activeUser.uid,fromName:profileData.displayName||activeUser.displayName||"Player",fromPhoto:profileData.photoURL||"",toUid:uid,status:"pending",createdAt:Date.now()});send.textContent=words.sent;}catch(e){send.disabled=false;send.textContent=words.error;console.error(e);}};
+        send.onclick=async()=>{send.disabled=true;try{const path="friendRequests/"+uid+"/"+activeUser.uid;await update(dbRef(database,path),{fromUid:activeUser.uid,fromName:profileData.displayName||activeUser.displayName||"Player",fromPhoto:profileData.photoURL||"",toUid:uid,status:"pending",createdAt:Date.now()});send.textContent=words.sent;}catch(e){send.disabled=false;send.textContent=words.error;console.error(e);}};
         row.append(img,name,send);results.appendChild(row);
       }
     }catch(e){results.textContent=words.error;console.error(e);}
