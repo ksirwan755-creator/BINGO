@@ -71,4 +71,4 @@ export function watchOnlineRoom(roomId,onRoom){
   stopGame=onValue(ref(database,"rooms/"+roomId),s=>onRoom(s.val()),e=>console.error("Game sync:",e));
   return ()=>{if(stopGame)stopGame();stopGame=null;};
 }
-window.bingoRealtime={startRoomSync,createOnlineRoom,joinOnlineRoom,callOnlineNumber,watchOnlineRoom};
+window.bingoRealtime={startRoomSync,createOnlineRoom,joinOnlineRoom,callOnlineNumber,watchOnlineRoom};\nwindow.dispatchEvent(new Event("bingo-realtime-ready"));
