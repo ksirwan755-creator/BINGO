@@ -61,7 +61,7 @@ export async function callOnlineNumber(roomId){
   const roomRef=ref(database,"rooms/"+roomId);
   let picked=null;
   const result=await runTransaction(roomRef,room=>{
-    if(!room || !room.drawPool?.length)return;
+    if(!room || room.status==="finished" || !room.drawPool?.length)return;
     room.drawPool=room.drawPool.slice();
     room.calledNumbers=(room.calledNumbers||[]).slice();
     picked=room.drawPool.shift();
