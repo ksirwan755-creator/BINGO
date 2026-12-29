@@ -49,7 +49,7 @@ export async function joinOnlineRoom(roomId){
 }
 function winningPattern(card,called,rule){
   const marked=card.map(n=>n==="FREE"||called.includes(Number(n)));
-  const five=marked.filter(Boolean).length>=5;
+  const five=card.filter(n=>n!=="FREE"&&called.includes(Number(n))).length>=5;
   const rows=[];
   for(let r=0;r<5;r++)rows.push(Array.from({length:5},(_,c)=>r*5+c));
   const row=rows.some(indices=>indices.every(i=>marked[i]));
