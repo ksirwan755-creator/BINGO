@@ -21,7 +21,7 @@ export async function createOnlineRoom(data){
   const user=requireUser();
   if(!window.bingoIsAdmin)throw new Error("تەنها بەڕێوەبەر دەتوانێت ژوور دروست بکات.");
   const roomRef=push(roomsRef);
-  const room={id:roomRef.key,name:data.name,type:data.type,price:Number(data.price),capacity:Number(data.capacity),status:"waiting",createdAt:Date.now(),createdBy:user.uid,players:{},calledNumbers:[],drawPool:Array.from({length:100},(_,i)=>i+1)};
+  const room={id:roomRef.key,name:data.name,type:data.type,winRule:data.winRule||"five",price:Number(data.price),capacity:Number(data.capacity),status:"waiting",createdAt:Date.now(),createdBy:user.uid,players:{},calledNumbers:[],drawPool:Array.from({length:100},(_,i)=>i+1)};
   for(let i=room.drawPool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[room.drawPool[i],room.drawPool[j]]=[room.drawPool[j],room.drawPool[i]];}
   await set(roomRef,room);
   return roomRef.key;
@@ -47,6 +47,14 @@ export async function joinOnlineRoom(roomId){
   card=room.players[user.uid].card;
   return {room,card};
 }
+function winningPattern(card,called,rule){
+  const marked=card.map(n=>n==="FREE"||called.includes(Number(n)));
+  const five=marked.filter(Boolean).length>=5;
+  const rows=[];
+  for(let r=0;r<5;r++)rows.push(Array.from({length:5},(_,c)=>r*5+c));
+  const row=rows.some(indices=>indices.every(i=>marked[i]));
+  return rule==="five"?five:rule==="row"?row:(five||row);
+}
 export async function callOnlineNumber(roomId){
   if(!window.bingoIsAdmin)throw new Error("تەنها بەڕێوەبەر دەتوانێت ژمارە بانگ بکات.");
   const user=requireUser();
@@ -59,6 +67,15 @@ export async function callOnlineNumber(roomId){
     picked=room.drawPool.shift();
     room.calledNumbers.push(picked);
     room.lastCalled=picked;
+    if(!room.winner){
+      const rule=room.winRule||"five";
+      const candidates=Object.values(room.players||{});
+      const winner=candidates.find(p=>winningPattern(p.card||[],room.calledNumbers,rule));
+      if(winner){
+        room.winner={uid:winner.uid,name:winner.name||"Player",wonAt:Date.now(),rule};
+        room.status="finished";
+      }
+    }
     room.updatedAt=Date.now();
     room.updatedBy=user.uid;
     return room;
