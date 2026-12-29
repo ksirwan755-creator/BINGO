@@ -4,6 +4,7 @@ import { ref, onValue, push, set, runTransaction, get } from "https://www.gstati
 const roomsRef = ref(database, "rooms");
 let stopRooms = null;
 let stopGame = null;
+let stopChat = null;
 
 function randomCard() {
   const values = Array.from({length:100}, (_,i)=>i+1);
@@ -83,10 +84,27 @@ export async function callOnlineNumber(roomId){
   if(!result.committed)throw new Error("هیچ ژمارەیەک نەماوە یان ژوورەکە ئامادە نییە.");
   return picked;
 }
+export async function sendRoomMessage(roomId,text){
+  const user=requireUser();
+  const message=String(text||"").trim();
+  if(!message)throw new Error("نامەکە بەتاڵە.");
+  if(message.length>300)throw new Error("نامەکە نابێت لە ٣٠٠ پیت زیاتر بێت.");
+  const roomSnap=await get(ref(database,"rooms/"+roomId));
+  const room=roomSnap.val();
+  if(!room || !room.players?.[user.uid])throw new Error("تەنها یاریزانی ناو ژوور دەتوانێت نامە بنێرێت.");
+  const msgRef=push(ref(database,"rooms/"+roomId+"/chat"));
+  await set(msgRef,{uid:user.uid,name:user.displayName||user.email||"Player",text:message,createdAt:Date.now()});
+  return msgRef.key;
+}
+export function watchRoomMessages(roomId,onMessages){
+  if(stopChat)stopChat();
+  stopChat=onValue(ref(database,"rooms/"+roomId+"/chat"),s=>onMessages(s.val()||{}),e=>console.error("Room chat:",e));
+  return ()=>{if(stopChat)stopChat();stopChat=null;};
+}
 export function watchOnlineRoom(roomId,onRoom){
   if(stopGame)stopGame();
   stopGame=onValue(ref(database,"rooms/"+roomId),s=>onRoom(s.val()),e=>console.error("Game sync:",e));
   return ()=>{if(stopGame)stopGame();stopGame=null;};
 }
-window.bingoRealtime={startRoomSync,createOnlineRoom,joinOnlineRoom,callOnlineNumber,watchOnlineRoom};
+window.bingoRealtime={startRoomSync,createOnlineRoom,joinOnlineRoom,callOnlineNumber,watchOnlineRoom,sendRoomMessage,watchRoomMessages};
 window.dispatchEvent(new Event("bingo-realtime-ready"));
