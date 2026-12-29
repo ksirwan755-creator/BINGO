@@ -46,3 +46,6 @@ h2{font-size:20px;margin:5px 0 0}
 .nav-item small{font-size:10px}
 .nav-item.active{color:#b9a7ff}
 @media(min-width:520px){.app-shell{padding-top:8px}.bottom-nav{border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:18px 18px 0 0}}
+
+/* Ensure hidden admin controls stay hidden despite component display styles. */
+[hidden]{display:none!important}
