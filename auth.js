@@ -158,8 +158,18 @@ async function submitEmail() {
     } else {
       const credential = await signInWithEmailAndPassword(auth, email, password);
       if (!credential.user.emailVerified) {
-        await signOut(auth);
-        return setStatus("ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. لینکەکەی ناو ئیمەیڵەکەت بکەرەوە، پاشان دووبارە بچۆ ژوورەوە.");
+        try {
+          await sendEmailVerification(credential.user);
+          await signOut(auth);
+          return setStatus("ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. داواکاریی ناردنەوەی لینکەکە دووبارە کرا. Inbox و Spam/Junk بپشکنە.");
+        } catch (verificationError) {
+          await signOut(auth);
+          const verificationMessages = {
+            "auth/too-many-requests": "داواکاریی ناردن زۆر کراوە. کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.",
+            "auth/network-request-failed": "ئینتەرنێنت کێشەی هەیە. دووبارە هەوڵ بدەوە."
+          };
+          return setStatus(verificationMessages[verificationError.code] || "ناردنەوەی لینک سەرکەوتوو نەبوو: " + (verificationError.code || verificationError.message));
+        }
       }
     }
     closeAuth();
