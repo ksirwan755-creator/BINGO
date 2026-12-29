@@ -8,7 +8,10 @@ const profileButton = document.createElement("button");
 profileButton.type = "button";
 profileButton.textContent = "پرۆفایل";
 profileButton.style.cssText = buttonStyle;
+profileButton.hidden = true;
 header.append(profileButton);
+const navProfileButton = document.getElementById("navProfile");
+if (navProfileButton) navProfileButton.onclick = () => openProfile();
 
 const avatarSeeds = [
   ["شێری شاهانە","adventurer","LionKing"],["پڵنگی زێڕین","lorelei","GoldenTiger"],["گورگی شەو","adventurer","NightWolf"],["ڕێویی زیرەک","lorelei","CleverFox"],
@@ -177,13 +180,15 @@ function escapeAttr(value) {
 profileButton.onclick=openProfile;
 onAuthStateChanged(auth,async user=>{
   activeUser=user;
-  profileButton.hidden=!user;
+  profileButton.hidden=true;
+  if (navProfileButton) navProfileButton.hidden=!user;
   if(stopMessageNotifications){stopMessageNotifications();stopMessageNotifications=null;}
   seenIncomingMessageIds.clear();
   if(!user){profileData={};return;}
   try{
     await ensureProfile(user);
     profileButton.textContent=pt("profile");
+  const navLabel=document.getElementById("navProfileText");if(navLabel)navLabel.textContent=pt("profile");
     startMessageNotifications(user);
   }catch(error){console.error("BINGO profile setup failed:",error);}
 });
