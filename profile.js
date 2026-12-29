@@ -34,6 +34,42 @@ function pt(key){const words=profileWords[profileLanguage];if(words&&words[key])
 
 let activeUser = null;
 let profileData = {};
+let stopMessageNotifications = null;
+const seenIncomingMessageIds = new Set();
+
+function showMessageToast(message) {
+  let toast = document.getElementById("bingoMessageToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "bingoMessageToast";
+    toast.style.cssText = "position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;max-width:440px;margin:auto;padding:13px 16px;border:1px solid #b99aff;border-radius:14px;background:#24183d;color:#fff;box-shadow:0 8px 30px #0009;font:inherit;text-align:center";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = "💬 " + message;
+  toast.hidden = false;
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => { toast.hidden = true; }, 5000);
+}
+
+function startMessageNotifications(user) {
+  if (stopMessageNotifications) stopMessageNotifications();
+  seenIncomingMessageIds.clear();
+  let firstSnapshot = true;
+  stopMessageNotifications = onValue(dbRef(database, "messages/" + user.uid), snap => {
+    const conversations = snap.val() || {};
+    for (const [friendUid, messages] of Object.entries(conversations)) {
+      for (const [messageId, message] of Object.entries(messages || {})) {
+        if (seenIncomingMessageIds.has(messageId)) continue;
+        seenIncomingMessageIds.add(messageId);
+        if (!firstSnapshot && message && message.fromUid !== user.uid) {
+          const senderName = message.fromName || "هاوڕێکەت";
+          showMessageToast(senderName + " نامەیەکی نوێی نارد");
+        }
+      }
+    }
+    firstSnapshot = false;
+  }, error => console.error("Message notification listener failed:", error));
+}
 
 
 function modal(title, html) {
@@ -142,10 +178,13 @@ profileButton.onclick=openProfile;
 onAuthStateChanged(auth,async user=>{
   activeUser=user;
   profileButton.hidden=!user;
+  if(stopMessageNotifications){stopMessageNotifications();stopMessageNotifications=null;}
+  seenIncomingMessageIds.clear();
   if(!user){profileData={};return;}
   try{
     await ensureProfile(user);
     profileButton.textContent=pt("profile");
+    startMessageNotifications(user);
   }catch(error){console.error("BINGO profile setup failed:",error);}
 });
 
@@ -196,7 +235,23 @@ async function openFriends() {
       if(!accepted.size){results.textContent=words.noFriends;return;}
       for(const uid of accepted){
         const p=profiles[uid]||{};
-        results.appendChild(playerRow(p,words.message,()=>openChat(uid,p)));
+        const row=playerRow(p,words.message,()=>openChat(uid,p));
+        try {
+          const [messagesSnap, readAt] = await Promise.all([
+            get(dbRef(database,"messages/"+activeUser.uid+"/"+uid)),
+            Promise.resolve(Number(profileData.messageReads?.[uid]||0))
+          ]);
+          const messages=messagesSnap.val()||{};
+          const unread=Object.values(messages).filter(m=>m&&m.fromUid===uid&&Number(m.createdAt||0)>readAt).length;
+          if(unread){
+            const badge=document.createElement("span");
+            badge.textContent=String(unread);
+            badge.setAttribute("aria-label",unread+" unread messages");
+            badge.style.cssText="min-width:22px;height:22px;padding:0 5px;border-radius:20px;background:#e53965;color:white;display:grid;place-items:center;font-size:12px;font-weight:900";
+            row.insertBefore(badge,row.lastChild);
+          }
+        } catch(e) { console.warn("Unread count unavailable:",e); }
+        results.appendChild(row);
       }
     }catch(e){results.textContent=words.error;console.error("Friend list failed",e);}
   }
@@ -254,6 +309,9 @@ async function openFriends() {
     const input=chat.querySelector("#chatInput");
     const send=chat.querySelector("#chatSend");
     let incoming=[],outgoing=[];
+    const readAt=Date.now();
+    profileData.messageReads={...(profileData.messageReads||{}),[friendUid]:readAt};
+    update(dbRef(database,"profiles/"+activeUser.uid),{["messageReads/"+friendUid]:readAt}).catch(e=>console.warn("Could not mark messages read:",e));
     function renderMessages(){
       const all=[...incoming,...outgoing].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
       box.innerHTML="";
