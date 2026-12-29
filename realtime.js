@@ -1,0 +1,74 @@
+import { database, auth } from "./firebase.js";
+import { ref, onValue, push, set, runTransaction, get } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+const roomsRef = ref(database, "rooms");
+let stopRooms = null;
+let stopGame = null;
+
+function randomCard() {
+  const values = Array.from({length:100}, (_,i)=>i+1);
+  for(let i=values.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[values[i],values[j]]=[values[j],values[i]];}
+  const card=values.slice(0,24);card.splice(12,0,"FREE");return card;
+}
+function requireUser(){const user=auth.currentUser;if(!user)throw new Error("تکایە سەرەتا بچۆ ژوورەوە.");return user;}
+
+export function startRoomSync(onRooms){
+  if(stopRooms)stopRooms();
+  stopRooms=onValue(roomsRef,s=>onRooms(s.val()||{}),e=>console.error("Room sync:",e));
+  return ()=>{if(stopRooms)stopRooms();stopRooms=null;};
+}
+export async function createOnlineRoom(data){
+  const user=requireUser();
+  if(!window.bingoIsAdmin)throw new Error("تەنها بەڕێوەبەر دەتوانێت ژوور دروست بکات.");
+  const roomRef=push(roomsRef);
+  const room={id:roomRef.key,name:data.name,type:data.type,price:Number(data.price),capacity:Number(data.capacity),status:"waiting",createdAt:Date.now(),createdBy:user.uid,players:{},calledNumbers:[],drawPool:Array.from({length:100},(_,i)=>i+1)};
+  for(let i=room.drawPool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[room.drawPool[i],room.drawPool[j]]=[room.drawPool[j],room.drawPool[i]];}
+  await set(roomRef,room);
+  return roomRef.key;
+}
+export async function joinOnlineRoom(roomId){
+  const user=requireUser();
+  const roomRef=ref(database,"rooms/"+roomId);
+  let card;
+  await runTransaction(roomRef,room=>{
+    if(!room)return;
+    room.players=room.players||{};
+    if(!room.players[user.uid]){
+      if(room.status!=="waiting" || Object.keys(room.players).length>=Number(room.capacity||30))return;
+      card=randomCard();
+      room.players[user.uid]={uid:user.uid,name:user.displayName||user.email||"Player",card,joinedAt:Date.now()};
+    } else card=room.players[user.uid].card;
+    return room;
+  });
+  const snap=await get(roomRef);
+  const room=snap.val();
+  if(!room)throw new Error("ئەم ژوورە نەماوە.");
+  if(!room.players?.[user.uid])throw new Error("ژوورەکە پڕە یان یاری دەستی پێکردووە.");
+  card=room.players[user.uid].card;
+  return {room,card};
+}
+export async function callOnlineNumber(roomId){
+  if(!window.bingoIsAdmin)throw new Error("تەنها بەڕێوەبەر دەتوانێت ژمارە بانگ بکات.");
+  const user=requireUser();
+  const roomRef=ref(database,"rooms/"+roomId);
+  let picked=null;
+  const result=await runTransaction(roomRef,room=>{
+    if(!room || !room.drawPool?.length)return;
+    room.drawPool=room.drawPool.slice();
+    room.calledNumbers=(room.calledNumbers||[]).slice();
+    picked=room.drawPool.shift();
+    room.calledNumbers.push(picked);
+    room.lastCalled=picked;
+    room.updatedAt=Date.now();
+    room.updatedBy=user.uid;
+    return room;
+  });
+  if(!result.committed)throw new Error("هیچ ژمارەیەک نەماوە یان ژوورەکە ئامادە نییە.");
+  return picked;
+}
+export function watchOnlineRoom(roomId,onRoom){
+  if(stopGame)stopGame();
+  stopGame=onValue(ref(database,"rooms/"+roomId),s=>onRoom(s.val()),e=>console.error("Game sync:",e));
+  return ()=>{if(stopGame)stopGame();stopGame=null;};
+}
+window.bingoRealtime={startRoomSync,createOnlineRoom,joinOnlineRoom,callOnlineNumber,watchOnlineRoom};
