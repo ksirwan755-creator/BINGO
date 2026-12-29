@@ -1,6 +1,6 @@
 import { auth, database, storage } from "./firebase.js";
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { ref as dbRef, set, update, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { ref as dbRef, set, update, onValue, serverTimestamp, onDisconnect } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const header = document.querySelector(".topbar");
@@ -36,7 +36,6 @@ async function ensureProfile(user) {
     uid: user.uid,
     displayName: name,
     photoURL: user.photoURL || "",
-    email: user.email || "",
     updatedAt: serverTimestamp()
   });
 }
@@ -69,7 +68,7 @@ function openProfile() {
         photoURL=await getDownloadURL(target);
       }
       await updateProfile(activeUser,{displayName:name,photoURL});
-      await update(dbRef(database,"profiles/"+activeUser.uid),{displayName:name,photoURL,email:activeUser.email||"",uid:activeUser.uid,updatedAt:serverTimestamp()});
+      await update(dbRef(database,"profiles/"+activeUser.uid),{displayName:name,photoURL,uid:activeUser.uid,updatedAt:serverTimestamp()});
       profileData={...profileData,displayName:name,photoURL};
       status.textContent="پرۆفایلەکەت بە سەرکەوتوویی پاشەکەوت کرا.";
       setTimeout(()=>layer.remove(),900);
@@ -110,6 +109,12 @@ onAuthStateChanged(auth, async user=>{
   try {
     await ensureProfile(user);
     onValue(dbRef(database,"profiles/"+user.uid),snapshot=>{profileData=snapshot.val()||{};},{onlyOnce:true});
+    onValue(dbRef(database,".info/connected"),async snap=>{
+      if(snap.val()!==true) return;
+      const presenceRef=dbRef(database,"presence/"+user.uid);
+      await onDisconnect(presenceRef).remove();
+      await set(presenceRef,{online:true,lastSeen:serverTimestamp()});
+    });
   } catch(error) {
     console.error("BINGO profile sync failed:",error);
   }
