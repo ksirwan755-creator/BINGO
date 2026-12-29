@@ -26,6 +26,13 @@ let authMethod = "email";
 let emailMode = "signin";
 let authFlowBusy = false;
 
+// Admin access is limited to the verified owner email.
+const ADMIN_EMAILS = new Set(["ksirwan755@gmail.com"]);
+function applyAdminAccess(user) {
+  const allowed = Boolean(user && user.email && user.emailVerified && ADMIN_EMAILS.has(user.email.trim().toLowerCase()));
+  window.bingoSetAdminAccess?.(allowed);
+}
+
 function openAuth() {
   closeAuth(true);
   modal = document.createElement("div");
@@ -252,6 +259,7 @@ signInButton.addEventListener("click", async () => {
   } else openAuth();
 });
 onAuthStateChanged(auth, user => {
+  applyAdminAccess(user);
   signInButton.textContent = user ? "چوونەدەرەوە" : "چوونەژوورەوە";
   signInButton.title = user ? "هەژماری پشتڕاستکراوە" : "بە ئیمەیڵ یان ژمارەی مۆبایل بچۆ ژوورەوە";
   if (authFlowBusy) return;
