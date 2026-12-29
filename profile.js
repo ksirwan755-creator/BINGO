@@ -74,9 +74,7 @@ function openProfile() {
     <button id="openTransfer" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">${pt("transfer")}</button>
   `);
   layer.querySelector("#openCharacters").onclick = () => { layer.remove(); openCharacterEditor(); };
-  layer.querySelector("#openFriends").onclick = () => {
-    const panel = modal(pt("friends"), '<p style="text-align:center;color:#eee">'+pt("friendsInfo")+'</p>');
-  };
+  layer.querySelector("#openFriends").onclick = () => { layer.remove(); openFriends(); };
   layer.querySelector("#openTransfer").onclick = () => {
     modal(pt("transfer"), '<p style="text-align:center;color:#eee">'+pt("transferInfo")+'</p>');
   };
@@ -150,5 +148,51 @@ onAuthStateChanged(auth,async user=>{
     profileButton.textContent=pt("profile");
   }catch(error){console.error("BINGO profile setup failed:",error);}
 });
+
+
+async function openFriends() {
+  if (!activeUser) return alert(pt("login"));
+  const isEn=profileLanguage==="en", isAr=profileLanguage==="ar";
+  const words=isAr?{search:"بحث عن لاعب بالاسم",find:"بحث",requests:"الطلبات",send:"إضافة صديق",sent:"تم إرسال الطلب",exists:"الطلب موجود مسبقاً",none:"لم يتم العثور على لاعبين",incoming:"طلبات واردة",accept:"قبول",reject:"رفض",empty:"لا توجد طلبات",error:"حدث خطأ"}:isEn?{search:"Search player by name",find:"Search",requests:"Requests",send:"Add friend",sent:"Request sent",exists:"Already requested",none:"No players found",incoming:"Incoming requests",accept:"Accept",reject:"Decline",empty:"No requests",error:"Something went wrong"}:{search:"بە ناوی یاریزان بگەڕێ",find:"گەڕان",requests:"داواکارییەکان",send:"زیادکردنی هاوڕێ",sent:"داواکاری نێردرا",exists:"پێشتر داواکاری نێردراوە",none:"یاریزان نەدۆزرایەوە",incoming:"داواکارییە هاتووەکان",accept:"قبوڵکردن",reject:"ڕەتکردنەوە",empty:"داواکاری نییە",error:"هەڵە ڕوویدا"};
+  const layer=modal(pt("friends"),'<input id="friendSearch" placeholder="'+words.search+'" style="'+fieldStyle+'"><div style="display:flex;gap:8px;margin:8px 0 14px"><button id="findPlayers" style="flex:1;padding:11px;border:0;border-radius:11px;background:#7541c8;color:#fff">'+words.find+'</button><button id="showFriendRequests" style="flex:1;padding:11px;border:1px solid #ffffff25;border-radius:11px;background:#24263a;color:#fff">'+words.requests+'</button></div><div id="friendsResults"></div>');
+  const results=layer.querySelector("#friendsResults");
+  layer.querySelector("#findPlayers").onclick=async()=>{
+    const term=layer.querySelector("#friendSearch").value.trim().toLocaleLowerCase();
+    if(!term){results.textContent=words.none;return;}
+    results.textContent="…";
+    try{
+      const snap=await get(dbRef(database,"profiles")), users=snap.val()||{};
+      const matches=Object.entries(users).filter(([uid,p])=>uid!==activeUser.uid&&p&&String(p.displayName||"").toLocaleLowerCase().includes(term)).slice(0,20);
+      results.innerHTML="";
+      if(!matches.length){results.textContent=words.none;return;}
+      for(const [uid,p] of matches){
+        const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:9px;padding:9px;margin:7px 0;border:1px solid #ffffff20;border-radius:12px;background:#24263a";
+        const img=document.createElement("img");img.src=p.photoURL||avatarOptions[0].url;img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff";
+        const name=document.createElement("strong");name.textContent=p.displayName||"Player";name.style.flex="1";
+        const send=document.createElement("button");send.textContent=words.send;send.style.cssText="padding:9px;border:0;border-radius:9px;background:#7541c8;color:#fff";
+        send.onclick=async()=>{send.disabled=true;try{const path="friendRequests/"+uid+"/"+activeUser.uid;const oldReq=await get(dbRef(database,path));if(oldReq.exists()){send.textContent=words.exists;return;}await update(dbRef(database,path),{fromUid:activeUser.uid,fromName:profileData.displayName||activeUser.displayName||"Player",fromPhoto:profileData.photoURL||"",toUid:uid,status:"pending",createdAt:Date.now()});send.textContent=words.sent;}catch(e){send.disabled=false;send.textContent=words.error;console.error(e);}};
+        row.append(img,name,send);results.appendChild(row);
+      }
+    }catch(e){results.textContent=words.error;console.error(e);}
+  };
+  layer.querySelector("#showFriendRequests").onclick=async()=>{
+    results.textContent="…";
+    try{
+      const snap=await get(dbRef(database,"friendRequests/"+activeUser.uid)), requests=snap.val()||{};
+      const pending=Object.entries(requests).filter(([,r])=>r&&r.status==="pending");
+      results.innerHTML="<strong>"+words.incoming+"</strong>";
+      if(!pending.length){results.innerHTML+="<p>"+words.empty+"</p>";return;}
+      for(const [fromUid,r] of pending){
+        const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;padding:9px;margin:7px 0;border:1px solid #ffffff20;border-radius:12px;background:#24263a";
+        const name=document.createElement("strong");name.textContent=r.fromName||"Player";name.style.flex="1";
+        const accept=document.createElement("button");accept.textContent=words.accept;accept.style.cssText="padding:8px;border:0;border-radius:8px;background:#267d73;color:white";
+        const reject=document.createElement("button");reject.textContent=words.reject;reject.style.cssText="padding:8px;border:0;border-radius:8px;background:#633747;color:white";
+        accept.onclick=async()=>{accept.disabled=true;try{await update(dbRef(database,"friendRequests/"+activeUser.uid+"/"+fromUid),{status:"accepted",respondedAt:Date.now()});row.remove();}catch(e){accept.disabled=false;alert(words.error);}};
+        reject.onclick=async()=>{reject.disabled=true;try{await update(dbRef(database,"friendRequests/"+activeUser.uid+"/"+fromUid),{status:"declined",respondedAt:Date.now()});row.remove();}catch(e){reject.disabled=false;alert(words.error);}};
+        row.append(name,accept,reject);results.appendChild(row);
+      }
+    }catch(e){results.textContent=words.error;console.error(e);}
+  };
+}
 
 window.addEventListener("bingo-language-change",e=>{profileLanguage=e.detail?.language||"ku";profileButton.textContent=pt("profile");});
