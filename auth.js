@@ -178,12 +178,35 @@ async function submitEmail() {
   }
 }
 async function resetPassword() {
-  const email = modal.querySelector("#authEmail").value.trim();
-  if (!email) return setStatus("سەرەتا ئیمەیڵەکەت بنووسە.");
+  const emailInput = modal.querySelector("#authEmail");
+  const email = emailInput.value.trim().toLowerCase();
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return setStatus("تکایە سەرەتا ئیمەیڵێکی دروست بنووسە.");
+  }
+
+  const button = modal.querySelector("#forgotPassword");
+  button.disabled = true;
+  setStatus("داواکاریی گۆڕینی وشەی نهێنی دەنێردرێت...");
+
   try {
-    await sendPasswordResetEmail(auth, email);
-    setStatus("لینکی گۆڕینی وشەی نهێنی بۆ ئیمەیڵەکەت نێردرا.");
-  } catch (error) { setStatus("ناردنی لینک سەرکەوتوو نەبوو: " + error.message); }
+    await sendPasswordResetEmail(auth, email, {
+      url: "https://ksirwan755-creator.github.io/BINGO/",
+      handleCodeInApp: false
+    });
+    setStatus("داواکاریی گۆڕینی وشەی نهێنی نێردرا. Inbox و Spam ـی ئیمەیڵەکەت بپشکنە. ئەگەر نامەکە نەهات، دڵنیابە ئەم ئیمەیڵە لە هەژمارەکانی Firebase تۆمارکراوە.");
+  } catch (error) {
+    const messages = {
+      "auth/invalid-email": "شێوەی ئیمەیڵەکە دروست نییە.",
+      "auth/user-not-found": "هیچ هەژمارێک بەو ئیمەیڵە نییە.",
+      "auth/too-many-requests": "داواکاری زۆر کراوە. کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.",
+      "auth/network-request-failed": "ئینتەرنێتەکەت پەیوەندی نییە.",
+      "auth/unauthorized-continue-uri": "ناونیشانی گەڕانەوە لە Firebase ڕێگەپێدراو نییە. Authorized domains بپشکنە.",
+      "auth/invalid-continue-uri": "لینکی گەڕانەوە دروست نییە."
+    };
+    setStatus(messages[error.code] || "ناردنی داواکاری سەرکەوتوو نەبوو: " + (error.code || error.message));
+  } finally {
+    if (button?.isConnected) button.disabled = false;
+  }
 }
 async function sendCode() {
   const phone = modal.querySelector("#authPhone").value.trim();
