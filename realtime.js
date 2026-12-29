@@ -36,23 +36,22 @@ export async function createOnlineRoom(data){
 export async function joinOnlineRoom(roomId){
   const user=requireUser();
   const roomRef=ref(database,"rooms/"+roomId);
-  let card;
-  await runTransaction(roomRef,room=>{
-    if(!room)return;
-    room.players=room.players||{};
-    if(!room.players[user.uid]){
-      if(room.status!=="waiting" || Object.keys(room.players).length>=Number(room.capacity||30))return;
-      card=randomCard();
-      room.players[user.uid]={uid:user.uid,name:user.displayName||user.email||"Player",card,joinedAt:Date.now()};
-    } else card=room.players[user.uid].card;
-    return room;
-  });
-  const snap=await get(roomRef);
-  const room=snap.val();
+  const roomSnap=await get(roomRef);
+  const room=roomSnap.val();
   if(!room)throw new Error("ئەم ژوورە نەماوە.");
-  if(!room.players?.[user.uid])throw new Error("ژوورەکە پڕە یان یاری دەستی پێکردووە.");
-  card=room.players[user.uid].card;
-  return {room,card};
+  if(room.status!=="waiting")throw new Error("یارییەکە دەستی پێکردووە.");
+  const playerRef=ref(database,"rooms/"+roomId+"/players/"+user.uid);
+  let card=null;
+  const result=await runTransaction(playerRef,current=>{
+    if(current){card=current.card;return current;}
+    card=randomCard();
+    return {uid:user.uid,name:user.displayName||user.email||"Player",card,joinedAt:Date.now()};
+  });
+  if(!result.committed || !result.snapshot.exists())throw new Error("نەتوانرا بچیتە ژوورەکە.");
+  const latest=await get(roomRef);
+  const updated=latest.val();
+  if(!updated || updated.status!=="waiting")throw new Error("ژوورەکە ئێستا داخراوە.");
+  return {room:updated,card:result.snapshot.val().card};
 }
 function winningPattern(card,called,rule){
   const marked=card.map(n=>n==="FREE"||called.includes(Number(n)));
