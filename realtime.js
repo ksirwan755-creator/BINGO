@@ -7,9 +7,15 @@ let stopGame = null;
 let stopChat = null;
 
 function randomCard() {
-  const values = Array.from({length:100}, (_,i)=>i+1);
-  for(let i=values.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[values[i],values[j]]=[values[j],values[i]];}
-  const card=values.slice(0,24);card.splice(12,0,"FREE");return card;
+  const columns = Array.from({length:5}, (_,col) => {
+    const start = col * 15 + 1;
+    const values = Array.from({length:15}, (_,i)=>start+i);
+    for(let i=values.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[values[i],values[j]]=[values[j],values[i]];}
+    return values.slice(0,5);
+  });
+  const card = [];
+  for(let row=0;row<5;row++) for(let col=0;col<5;col++) card.push(row===2&&col===2?"FREE":columns[col][row]);
+  return card;
 }
 function requireUser(){const user=auth.currentUser;if(!user)throw new Error("تکایە سەرەتا بچۆ ژوورەوە.");return user;}
 
@@ -22,7 +28,7 @@ export async function createOnlineRoom(data){
   const user=requireUser();
   if(!window.bingoIsAdmin)throw new Error("تەنها بەڕێوەبەر دەتوانێت ژوور دروست بکات.");
   const roomRef=push(roomsRef);
-  const room={id:roomRef.key,name:data.name,type:data.type,winRule:data.winRule||"five",price:Number(data.price),capacity:Number(data.capacity),status:"waiting",createdAt:Date.now(),createdBy:user.uid,players:{},calledNumbers:[],drawPool:Array.from({length:100},(_,i)=>i+1)};
+  const room={id:roomRef.key,name:data.name,type:data.type,winRule:data.winRule||"five",price:Number(data.price),capacity:Number(data.capacity),status:"waiting",createdAt:Date.now(),createdBy:user.uid,players:{},calledNumbers:[],drawPool:Array.from({length:75},(_,i)=>i+1)};
   for(let i=room.drawPool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[room.drawPool[i],room.drawPool[j]]=[room.drawPool[j],room.drawPool[i]];}
   await set(roomRef,room);
   return roomRef.key;
