@@ -10,7 +10,7 @@ let realtimeLoadPromise=null;
 function loadRealtime(){
   if(window.bingoRealtime)return Promise.resolve(window.bingoRealtime);
   if(!realtimeLoadPromise){
-    realtimeLoadPromise=import("./realtime.js?v=20261229-5").then(m=>{
+    realtimeLoadPromise=import("./realtime.js?v=20261229-6").then(m=>{
       window.bingoRealtime={startRoomSync:m.startRoomSync,createOnlineRoom:m.createOnlineRoom,joinOnlineRoom:m.joinOnlineRoom,callOnlineNumber:m.callOnlineNumber,watchOnlineRoom:m.watchOnlineRoom,sendRoomMessage:m.sendRoomMessage,watchRoomMessages:m.watchRoomMessages};
       connectRealtime();
       return window.bingoRealtime;
