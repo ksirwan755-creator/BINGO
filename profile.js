@@ -24,6 +24,14 @@ const avatarSeeds = [
 const avatarUrl = ([,style,seed]) => "https://api.dicebear.com/9.x/"+style+"/svg?seed="+encodeURIComponent(seed)+"&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf";
 const avatarOptions = avatarSeeds.map(item => ({label:item[0],url:avatarUrl(item)}));
 
+
+let profileLanguage = window.bingoLanguage || "ku";
+const profileWords = {
+ ar:{profile:"الملف الشخصي",player:"ملف اللاعب",edit:"👤 تعديل الملف الشخصي",friends:"👥 الأصدقاء",transfer:"💸 إرسال الأموال",avatars:"صور الملف الشخصي",choose:"اختر صورتك المفضلة",name:"اسم اللاعب",save:"✓ حفظ",saving:"جارٍ الحفظ...",saved:"تم حفظ ملفك الشخصي ✓",required:"يرجى كتابة اسم اللاعب.",login:"يرجى تسجيل الدخول أولاً.",friendsInfo:"قسم الأصدقاء قيد الإعداد.",transferInfo:"هذا القسم للعرض فقط حتى تجهيز نظام الدفع؛ لا يتم إرسال أي أموال.",avatar:["الأسد الملكي","النمر الذهبي","ذئب الليل","الثعلب الذكي","القطة الجميلة","الأرنب الأبيض","الدب الودود","الحصان الملكي","الفراشة الجميلة","النسر الشجاع","الأسد الصغير","الباندا","الوردة الحمراء","الزهرة البيضاء","عباد الشمس","الزهرة الزرقاء","زهرة الربيع","الزهرة الجميلة","الخزامى","زهرة قوس قزح","ميسي","نجم برشلونة","لاعب شجاع","الأميرة","كاروان","ديار","باران","روجين","سيروان","آرام","ژين","هانا","شخصية ١","شخصية ٢","شخصية ٣","شخصية ٤"]},
+ en:{profile:"Profile",player:"Player profile",edit:"👤 Edit profile",friends:"👥 Friends",transfer:"💸 Send money",avatars:"Profile pictures",choose:"Choose your favorite picture",name:"Player name",save:"✓ Save",saving:"Saving...",saved:"Your profile has been saved ✓",required:"Please enter a player name.",login:"Please sign in first.",friendsInfo:"The friends section is coming soon.",transferInfo:"Preview only until payments are ready; no money will be sent.",avatar:["Lion King","Golden Tiger","Night Wolf","Clever Fox","Cute Cat","White Rabbit","Friendly Bear","Royal Horse","Beautiful Butterfly","Brave Eagle","Little Lion","Panda","Red Rose","White Flower","Sunflower","Blue Flower","Spring Bloom","Pretty Blossom","Lavender","Rainbow Flower","Messi","Barcelona Star","Brave Gamer","Princess","Karwan","Diyar","Baran","Rojin","Sirwan","Aram","Zhin","Hana","Character 1","Character 2","Character 3","Character 4"]}
+};
+function pt(key){const words=profileWords[profileLanguage];if(words&&words[key])return words[key];return ({profile:"پرۆفایل",player:"پرۆفایلی یاریزان",edit:"👤 پرۆفایل",friends:"👥 هاوڕێ",transfer:"💸 ناردنی پارە",avatars:"وێنەی پرۆفایل",choose:"وێنەی دڵخوازت هەڵبژێرە",name:"ناوی یاریزان",save:"✓ پاشەکەوتکردن",saving:"پاشەکەوت دەکرێت...",saved:"پرۆفایلەکەت پاشەکەوت کرا ✓",required:"تکایە ناوی یاریزان بنووسە.",login:"سەرەتا بچۆ ژوورەوە.",friendsInfo:"بەشی هاوڕێکان ئامادە دەکرێت.",transferInfo:"ئەم بەشە تا ئامادەبوونی سیستەمی پارەدان تەنها ڕووکارە؛ هیچ پارەیەک نانێردرێت."})[key];}
+
 let activeUser = null;
 let profileData = {};
 
@@ -52,49 +60,49 @@ async function ensureProfile(user) {
 }
 
 function openProfile() {
-  if (!activeUser) return alert("سەرەتا بچۆ ژوورەوە.");
+  if (!activeUser) return alert(pt("login"));
   const photo = profileData.photoURL || avatarOptions[0].url;
   const name = profileData.displayName || activeUser.displayName || "یاریزان";
-  const layer = modal("پرۆفایل", `
+  const layer = modal(pt("profile"), `
     <div style="text-align:center;margin-bottom:18px">
       <img src="${escapeAttr(photo)}" alt="وێنەی پرۆفایل" style="width:82px;height:82px;border-radius:50%;object-fit:cover;border:3px solid #a98bff;background:#fff">
       <h3 style="margin:9px 0 3px">${escapeAttr(name)}</h3>
-      <p style="margin:0;color:#c9baff;font-size:12px">پرۆفایلی یاریزان</p>
+      <p style="margin:0;color:#c9baff;font-size:12px">${pt("player")}</p>
     </div>
-    <button id="openCharacters" style="width:100%;padding:14px;border:1px solid #a98bff66;border-radius:14px;background:linear-gradient(100deg,#7541c8,#422477);color:#fff;font-weight:900;font-size:16px">👤 پرۆفایل</button>
-    <button id="openFriends" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">👥 هاوڕێ</button>
-    <button id="openTransfer" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">💸 ناردنی پارە</button>
+    <button id="openCharacters" style="width:100%;padding:14px;border:1px solid #a98bff66;border-radius:14px;background:linear-gradient(100deg,#7541c8,#422477);color:#fff;font-weight:900;font-size:16px">${pt("edit")}</button>
+    <button id="openFriends" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">${pt("friends")}</button>
+    <button id="openTransfer" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">${pt("transfer")}</button>
   `);
   layer.querySelector("#openCharacters").onclick = () => { layer.remove(); openCharacterEditor(); };
   layer.querySelector("#openFriends").onclick = () => {
-    const panel = modal("👥 هاوڕێ", '<p style="text-align:center;color:#eee">بەشی هاوڕێکان ئامادە دەکرێت.</p>');
+    const panel = modal(pt("friends"), '<p style="text-align:center;color:#eee">'+pt("friendsInfo")+'</p>');
   };
   layer.querySelector("#openTransfer").onclick = () => {
-    modal("💸 ناردنی پارە", '<p style="text-align:center;color:#eee">ئەم بەشە تا ئامادەبوونی سیستەمی پارەدان تەنها ڕووکارە؛ هیچ پارەیەک نانێردرێت.</p>');
+    modal(pt("transfer"), '<p style="text-align:center;color:#eee">'+pt("transferInfo")+'</p>');
   };
 }
 
 function openCharacterEditor() {
-  if (!activeUser) return alert("سەرەتا بچۆ ژوورەوە.");
+  if (!activeUser) return alert(pt("login"));
   const current = profileData.photoURL || avatarOptions[0].url;
-  const layer = modal("وێنەی پرۆفایل", `
+  const layer = modal(pt("avatars"), `
     <div style="text-align:center;margin-bottom:13px">
       <img id="chosenAvatar" src="${escapeAttr(current)}" alt="وێنەی پرۆفایل" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #a98bff;background:#fff;box-shadow:0 0 25px #8b5cff88">
-      <p style="font-size:12px;color:#c9baff;margin:9px 0 0">وێنەی دڵخوازت هەڵبژێرە</p>
+      <p style="font-size:12px;color:#c9baff;margin:9px 0 0">${pt("choose")}</p>
     </div>
-    <label>ناوی یاریزان</label><input id="myName" maxlength="40" value="${escapeAttr(profileData.displayName || activeUser.displayName || "")}" style="${fieldStyle}">
+    <label>${pt("name")}</label><input id="myName" maxlength="40" value="${escapeAttr(profileData.displayName || activeUser.displayName || "")}" style="${fieldStyle}">
     <div id="avatarGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-height:43vh;overflow:auto;padding:3px"></div>
-    <button id="saveProfile" style="width:100%;margin-top:15px;padding:14px;border:0;border-radius:13px;background:linear-gradient(100deg,#9a54ff,#6334d8);color:#fff;font-weight:900;font-size:15px">✓ پاشەکەوتکردن</button>
+    <button id="saveProfile" style="width:100%;margin-top:15px;padding:14px;border:0;border-radius:13px;background:linear-gradient(100deg,#9a54ff,#6334d8);color:#fff;font-weight:900;font-size:15px">${pt("save")}</button>
     <p id="profileStatus" role="status" style="font-size:12px;color:#ddd;text-align:center"></p>`);
   let selected = current;
   const grid = layer.querySelector("#avatarGrid");
   avatarOptions.forEach(option => {
     const tile = document.createElement("button");
     tile.type = "button";
-    tile.setAttribute("aria-label",option.label);
+    tile.setAttribute("aria-label",profileWords[profileLanguage]?.avatar?.[avatarOptions.indexOf(option)] || option.label);
     tile.style.cssText = "position:relative;border:2px solid "+(option.url===selected?"#d3a5ff":"#ffffff25")+";border-radius:15px;padding:4px;background:"+(option.url===selected?"#5933a8":"#25243a")+";min-width:0;aspect-ratio:1";
     const img = document.createElement("img");
-    img.src=option.url; img.alt=option.label; img.loading="lazy";
+    img.src=option.url; img.alt=profileWords[profileLanguage]?.avatar?.[avatarOptions.indexOf(option)] || option.label; img.loading="lazy";
     img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:10px;background:#fff";
     tile.appendChild(img);
     if(option.url===selected){const mark=document.createElement("span");mark.textContent="✓";mark.style.cssText="position:absolute;top:3px;right:3px;background:#8c4dff;color:white;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-weight:900";tile.appendChild(mark);}
@@ -114,13 +122,13 @@ function openCharacterEditor() {
   layer.querySelector("#saveProfile").onclick=async()=>{
     const save=layer.querySelector("#saveProfile"),status=layer.querySelector("#profileStatus");
     const name=layer.querySelector("#myName").value.trim();
-    if(!name){status.textContent="تکایە ناوی یاریزان بنووسە.";return;}
-    save.disabled=true;status.textContent="پاشەکەوت دەکرێت...";
+    if(!name){status.textContent=pt("required");return;}
+    save.disabled=true;status.textContent=pt("saving");
     try{
       await updateProfile(activeUser,{displayName:name,photoURL:selected});
       await update(dbRef(database,"profiles/"+activeUser.uid),{uid:activeUser.uid,displayName:name,photoURL:selected,updatedAt:serverTimestamp()});
       profileData={...profileData,displayName:name,photoURL:selected};
-      status.textContent="پرۆفایلەکەت پاشەکەوت کرا ✓";
+      status.textContent=pt("saved");
       setTimeout(()=>layer.remove(),700);
     }catch(error){status.textContent="هەڵە ڕوویدا: "+(error.code||error.message);}
     finally{save.disabled=false;}
@@ -139,6 +147,8 @@ onAuthStateChanged(auth,async user=>{
   if(!user){profileData={};return;}
   try{
     await ensureProfile(user);
-    profileButton.textContent="پرۆفایل";
+    profileButton.textContent=pt("profile");
   }catch(error){console.error("BINGO profile setup failed:",error);}
 });
+
+window.addEventListener("bingo-language-change",e=>{profileLanguage=e.detail?.language||"ku";profileButton.textContent=pt("profile");});
