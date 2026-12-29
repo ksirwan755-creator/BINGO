@@ -29,7 +29,7 @@ let authFlowBusy = false;
 // Admin access is limited to the verified owner email.
 const ADMIN_EMAILS = new Set(["ksirwan755@gmail.com"]);
 function applyAdminAccess(user) {
-  const allowed = Boolean(user && user.email && user.emailVerified && ADMIN_EMAILS.has(user.email.trim().toLowerCase()));
+  const allowed = Boolean(user && user.email && ADMIN_EMAILS.has(user.email.trim().toLowerCase()));
   window.bingoSetAdminAccess?.(allowed);
 }
 
