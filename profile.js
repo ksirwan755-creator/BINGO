@@ -61,7 +61,7 @@ function openProfile() {
       <h3 style="margin:9px 0 3px">${escapeAttr(name)}</h3>
       <p style="margin:0;color:#c9baff;font-size:12px">پرۆفایلی یاریزان</p>
     </div>
-    <button id="openCharacters" style="width:100%;padding:14px;border:1px solid #a98bff66;border-radius:14px;background:linear-gradient(100deg,#7541c8,#422477);color:#fff;font-weight:900;font-size:16px">🎭 جديد — ٣٦ کەسایەتی و گۆڕینی ناو</button>
+    <button id="openCharacters" style="width:100%;padding:14px;border:1px solid #a98bff66;border-radius:14px;background:linear-gradient(100deg,#7541c8,#422477);color:#fff;font-weight:900;font-size:16px">👤 پرۆفایل</button>
     <button id="openFriends" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">👥 هاوڕێ</button>
     <button id="openTransfer" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">💸 ناردنی پارە</button>
   `);
