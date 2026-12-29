@@ -11,13 +11,13 @@ profileButton.style.cssText = buttonStyle;
 header.append(profileButton);
 
 const avatarSeeds = [
-  ["کەسایەتی ١","adventurer","Felix"],["کەسایەتی ٢","adventurer","Aneka"],["کەسایەتی ٣","adventurer","Jude"],["کەسایەتی ٤","adventurer","Milo"],
-  ["شێر","bottts","LionKing"],["پڵنگ","bottts","Tiger"],["گورگ","bottts","Wolf"],["ئەڵقەس","bottts","Eagle"],
-  ["گەیمەر ١","bottts","GamerOne"],["گەیمەر ٢","bottts","GamerTwo"],["کەسایەتی ٥","lorelei","Rayan"],["کەسایەتی ٦","lorelei","Dilan"],
-  ["کەسایەتی ٧","big-smile","Karwan"],["کەسایەتی ٨","big-smile","Baran"],["کەسایەتی ٩","adventurer","Shad"],["کەسایەتی ١٠","adventurer","Narin"],
-  ["کەسایەتی ١١","lorelei","Ava"],["کەسایەتی ١٢","lorelei","Noah"],["کەسایەتی ١٣","big-smile","Zana"],["کەسایەتی ١٤","big-smile","Roj"],
-  ["کەسایەتی ١٥","adventurer","Aram"],["کەسایەتی ١٦","adventurer","Soran"],["کەسایەتی ١٧","lorelei","Lara"],["کەسایەتی ١٨","lorelei","Mira"],
-  ["کەسایەتی ١٩","bottts","PixelHero"],["کەسایەتی ٢٠","bottts","CyberStar"],["کەسایەتی ٢١","big-smile","Happy"],["کەسایەتی ٢٢","big-smile","Cool"]
+  ["کەسایەتی ١","adventurer","Felix"],["کەسایەتی ٢","lorelei","Aneka"],["کەسایەتی ٣","adventurer","Jude"],["کەسایەتی ٤","lorelei","Milo"],
+  ["شێر","adventurer","LionKing"],["پڵنگ","lorelei","Tiger"],["گورگ","adventurer","Wolf"],["ئەڵقەس","lorelei","Eagle"],
+  ["گەیمەر ١","adventurer","GamerOne"],["گەیمەر ٢","lorelei","GamerTwo"],["کەسایەتی ٥","lorelei","Rayan"],["کەسایەتی ٦","adventurer","Dilan"],
+  ["کەسایەتی ٧","adventurer","Karwan"],["کەسایەتی ٨","lorelei","Baran"],["کەسایەتی ٩","adventurer","Shad"],["کەسایەتی ١٠","lorelei","Narin"],
+  ["کەسایەتی ١١","lorelei","Ava"],["کەسایەتی ١٢","adventurer","Noah"],["کەسایەتی ١٣","lorelei","Zana"],["کەسایەتی ١٤","adventurer","Roj"],
+  ["کەسایەتی ١٥","adventurer","Aram"],["کەسایەتی ١٦","lorelei","Soran"],["کەسایەتی ١٧","lorelei","Lara"],["کەسایەتی ١٨","adventurer","Mira"],
+  ["کەسایەتی ١٩","adventurer","PixelHero"],["کەسایەتی ٢٠","lorelei","CyberStar"],["کەسایەتی ٢١","lorelei","Happy"],["کەسایەتی ٢٢","adventurer","Cool"]
 ];
 const avatarUrl = ([,style,seed]) => "https://api.dicebear.com/9.x/"+style+"/svg?seed="+encodeURIComponent(seed)+"&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf";
 const avatarOptions = avatarSeeds.map(item => ({label:item[0],url:avatarUrl(item)}));
