@@ -53,6 +53,29 @@ async function ensureProfile(user) {
 
 function openProfile() {
   if (!activeUser) return alert("سەرەتا بچۆ ژوورەوە.");
+  const photo = profileData.photoURL || avatarOptions[0].url;
+  const name = profileData.displayName || activeUser.displayName || "یاریزان";
+  const layer = modal("پرۆفایل", `
+    <div style="text-align:center;margin-bottom:18px">
+      <img src="${escapeAttr(photo)}" alt="وێنەی پرۆفایل" style="width:82px;height:82px;border-radius:50%;object-fit:cover;border:3px solid #a98bff;background:#fff">
+      <h3 style="margin:9px 0 3px">${escapeAttr(name)}</h3>
+      <p style="margin:0;color:#c9baff;font-size:12px">پرۆفایلی یاریزان</p>
+    </div>
+    <button id="openCharacters" style="width:100%;padding:14px;border:1px solid #a98bff66;border-radius:14px;background:linear-gradient(100deg,#7541c8,#422477);color:#fff;font-weight:900;font-size:16px">🎭 جديد — ٣٦ کەسایەتی و گۆڕینی ناو</button>
+    <button id="openFriends" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">👥 هاوڕێ</button>
+    <button id="openTransfer" style="width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff25;border-radius:13px;background:#24263a;color:#fff;font-weight:800;font-size:15px">💸 ناردنی پارە</button>
+  `);
+  layer.querySelector("#openCharacters").onclick = () => { layer.remove(); openCharacterEditor(); };
+  layer.querySelector("#openFriends").onclick = () => {
+    const panel = modal("👥 هاوڕێ", '<p style="text-align:center;color:#eee">بەشی هاوڕێکان ئامادە دەکرێت.</p>');
+  };
+  layer.querySelector("#openTransfer").onclick = () => {
+    modal("💸 ناردنی پارە", '<p style="text-align:center;color:#eee">ئەم بەشە تا ئامادەبوونی سیستەمی پارەدان تەنها ڕووکارە؛ هیچ پارەیەک نانێردرێت.</p>');
+  };
+}
+
+function openCharacterEditor() {
+  if (!activeUser) return alert("سەرەتا بچۆ ژوورەوە.");
   const current = profileData.photoURL || avatarOptions[0].url;
   const layer = modal("وێنەی پرۆفایل", `
     <div style="text-align:center;margin-bottom:13px">
