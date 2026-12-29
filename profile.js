@@ -11,13 +11,15 @@ profileButton.style.cssText = buttonStyle;
 header.append(profileButton);
 
 const avatarSeeds = [
-  ["کەسایەتی ١","adventurer","Felix"],["کەسایەتی ٢","lorelei","Aneka"],["کەسایەتی ٣","adventurer","Jude"],["کەسایەتی ٤","lorelei","Milo"],
-  ["شێر","adventurer","LionKing"],["پڵنگ","lorelei","Tiger"],["گورگ","adventurer","Wolf"],["ئەڵقەس","lorelei","Eagle"],
-  ["گەیمەر ١","adventurer","GamerOne"],["گەیمەر ٢","lorelei","GamerTwo"],["کەسایەتی ٥","lorelei","Rayan"],["کەسایەتی ٦","adventurer","Dilan"],
-  ["کەسایەتی ٧","adventurer","Karwan"],["کەسایەتی ٨","lorelei","Baran"],["کەسایەتی ٩","adventurer","Shad"],["کەسایەتی ١٠","lorelei","Narin"],
-  ["کەسایەتی ١١","lorelei","Ava"],["کەسایەتی ١٢","adventurer","Noah"],["کەسایەتی ١٣","lorelei","Zana"],["کەسایەتی ١٤","adventurer","Roj"],
-  ["کەسایەتی ١٥","adventurer","Aram"],["کەسایەتی ١٦","lorelei","Soran"],["کەسایەتی ١٧","lorelei","Lara"],["کەسایەتی ١٨","adventurer","Mira"],
-  ["کەسایەتی ١٩","adventurer","PixelHero"],["کەسایەتی ٢٠","lorelei","CyberStar"],["کەسایەتی ٢١","lorelei","Happy"],["کەسایەتی ٢٢","adventurer","Cool"]
+  ["شێری شاهانە","adventurer","LionKing"],["پڵنگی زێڕین","lorelei","GoldenTiger"],["گورگی شەو","adventurer","NightWolf"],["ڕێویی زیرەک","lorelei","CleverFox"],
+  ["پشیلەی جوان","adventurer","CuteCat"],["کەروێشکی سپی","lorelei","WhiteRabbit"],["ورچی دۆستانە","adventurer","FriendlyBear"],["ئەسپە جوانەکە","lorelei","RoyalHorse"],
+  ["پەپوولەی جوان","adventurer","Butterfly"],["هەڵۆی ئازا","lorelei","BraveEagle"],["شێری بچووک","adventurer","LittleLion"],["پاندا","lorelei","Panda"],
+  ["گوڵی سوور","lorelei","RedRose"],["گوڵی سپی","adventurer","WhiteFlower"],["گوڵی زەرد","lorelei","Sunflower"],["گوڵی شین","adventurer","BlueFlower"],
+  ["گوڵی بەهار","lorelei","SpringBloom"],["گوڵی جوان","adventurer","PrettyBlossom"],["گوڵی لاڤەندەر","lorelei","Lavender"],["گوڵی ڕەنگاوڕەنگ","adventurer","RainbowFlower"],
+  ["مێسی","adventurer","MessiFan"],["یاریزانی بارسا","lorelei","BarcaStar"],["گەیمەری ئازا","adventurer","BraveGamer"],["شازادە","lorelei","Princess"],
+  ["کاروان","adventurer","Karwan"],["دیار","lorelei","Diyar"],["باران","adventurer","Baran"],["ڕۆژین","lorelei","Rojin"],
+  ["سیرۆان","adventurer","Sirwan"],["ئارام","lorelei","Aram"],["ژین","adventurer","Zhin"],["هانا","lorelei","Hana"],
+  ["کەسایەتی ١","adventurer","Felix"],["کەسایەتی ٢","lorelei","Aneka"],["کەسایەتی ٣","adventurer","Jude"],["کەسایەتی ٤","lorelei","Milo"]
 ];
 const avatarUrl = ([,style,seed]) => "https://api.dicebear.com/9.x/"+style+"/svg?seed="+encodeURIComponent(seed)+"&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf";
 const avatarOptions = avatarSeeds.map(item => ({label:item[0],url:avatarUrl(item)}));
