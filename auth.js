@@ -180,7 +180,7 @@ async function submitEmail() {
 async function resetPassword() {
   const emailInput = modal.querySelector("#authEmail");
   const email = emailInput.value.trim().toLowerCase();
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return setStatus("تکایە سەرەتا ئیمەیڵێکی دروست بنووسە.");
   }
 
