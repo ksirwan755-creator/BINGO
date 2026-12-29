@@ -1,6 +1,6 @@
 import { auth, database } from "./firebase.js";
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { ref as dbRef, get, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { ref as dbRef, get, update, serverTimestamp, onValue, push, set } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 const header = document.querySelector(".topbar");
 const buttonStyle = "border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;background:#24263a;color:#fff;font:inherit;font-size:13px";
@@ -153,30 +153,56 @@ onAuthStateChanged(auth,async user=>{
 async function openFriends() {
   if (!activeUser) return alert(pt("login"));
   const isEn=profileLanguage==="en", isAr=profileLanguage==="ar";
-  const words=isAr?{search:"بحث عن لاعب بالاسم",find:"بحث",requests:"الطلبات",send:"إضافة صديق",sent:"تم إرسال الطلب",exists:"الطلب موجود مسبقاً",none:"لم يتم العثور على لاعبين",incoming:"طلبات واردة",accept:"قبول",reject:"رفض",empty:"لا توجد طلبات",error:"حدث خطأ"}:isEn?{search:"Search player by name",find:"Search",requests:"Requests",send:"Add friend",sent:"Request sent",exists:"Already requested",none:"No players found",incoming:"Incoming requests",accept:"Accept",reject:"Decline",empty:"No requests",error:"Something went wrong"}:{search:"بە ناوی یاریزان بگەڕێ",find:"گەڕان",requests:"داواکارییەکان",send:"زیادکردنی هاوڕێ",sent:"داواکاری نێردرا",exists:"پێشتر داواکاری نێردراوە",none:"یاریزان نەدۆزرایەوە",incoming:"داواکارییە هاتووەکان",accept:"قبوڵکردن",reject:"ڕەتکردنەوە",empty:"داواکاری نییە",error:"هەڵە ڕوویدا"};
-  const layer=modal(pt("friends"),'<input id="friendSearch" placeholder="'+words.search+'" style="'+fieldStyle+'"><div style="display:flex;gap:8px;margin:8px 0 14px"><button id="findPlayers" style="flex:1;padding:11px;border:0;border-radius:11px;background:#7541c8;color:#fff">'+words.find+'</button><button id="showFriendRequests" style="flex:1;padding:11px;border:1px solid #ffffff25;border-radius:11px;background:#24263a;color:#fff">'+words.requests+'</button></div><div id="friendsResults"></div>');
+  const words=isAr
+    ? {search:"بحث عن لاعب بالاسم",find:"بحث",requests:"الطلبات",friends:"الأصدقاء",send:"إضافة صديق",sent:"تم إرسال الطلب",none:"لم يتم العثور على لاعبين",incoming:"طلبات واردة",accept:"قبول",reject:"رفض",empty:"لا توجد طلبات",noFriends:"لا يوجد أصدقاء بعد",message:"رسالة",write:"اكتب رسالتك...",sendMessage:"إرسال",you:"أنت",error:"حدث خطأ"}
+    : isEn
+    ? {search:"Search player by name",find:"Search",requests:"Requests",friends:"Friends",send:"Add friend",sent:"Request sent",none:"No players found",incoming:"Incoming requests",accept:"Accept",reject:"Decline",empty:"No requests",noFriends:"No friends yet",message:"Message",write:"Write a message...",sendMessage:"Send",you:"You",error:"Something went wrong"}
+    : {search:"بە ناوی یاریزان بگەڕێ",find:"گەڕان",requests:"داواکارییەکان",friends:"هاوڕێکان",send:"زیادکردنی هاوڕێ",sent:"داواکاری نێردرا",none:"یاریزان نەدۆزرایەوە",incoming:"داواکارییە هاتووەکان",accept:"قبوڵکردن",reject:"ڕەتکردنەوە",empty:"داواکاری نییە",noFriends:"هێشتا هاوڕێت نییە",message:"نامە",write:"نامەکەت بنووسە...",sendMessage:"ناردن",you:"تۆ",error:"هەڵە ڕوویدا"};
+
+  const layer=modal(pt("friends"),
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px">'+
+    '<button id="tabFriends" style="padding:10px 4px;border:1px solid #ffffff25;border-radius:10px;background:#7541c8;color:#fff">'+words.friends+'</button>'+
+    '<button id="tabRequests" style="padding:10px 4px;border:1px solid #ffffff25;border-radius:10px;background:#24263a;color:#fff">'+words.requests+'</button>'+
+    '<button id="tabSearch" style="padding:10px 4px;border:1px solid #ffffff25;border-radius:10px;background:#24263a;color:#fff">'+words.find+'</button></div>'+
+    '<div id="friendsResults"></div>');
   const results=layer.querySelector("#friendsResults");
-  layer.querySelector("#findPlayers").onclick=async()=>{
-    const term=layer.querySelector("#friendSearch").value.trim().toLocaleLowerCase();
-    if(!term){results.textContent=words.none;return;}
-    results.textContent="…";
+  const tabs=[layer.querySelector("#tabFriends"),layer.querySelector("#tabRequests"),layer.querySelector("#tabSearch")];
+  function selectTab(active){tabs.forEach((b,i)=>{b.style.background=i===active?"#7541c8":"#24263a";});}
+  function playerRow(p, actionLabel, action) {
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;align-items:center;gap:9px;padding:9px;margin:7px 0;border:1px solid #ffffff20;border-radius:12px;background:#24263a";
+    const img=document.createElement("img");img.src=p.photoURL||avatarOptions[0].url;img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff";
+    const name=document.createElement("strong");name.textContent=p.displayName||"Player";name.style.flex="1";
+    row.append(img,name);
+    if(actionLabel){const btn=document.createElement("button");btn.textContent=actionLabel;btn.style.cssText="padding:9px;border:0;border-radius:9px;background:#7541c8;color:#fff";btn.onclick=action;row.append(btn);}
+    return row;
+  }
+
+  async function showFriends(){
+    selectTab(0);results.textContent="…";
     try{
-      const snap=await get(dbRef(database,"profiles")), users=snap.val()||{};
-      const matches=Object.entries(users).filter(([uid,p])=>uid!==activeUser.uid&&p&&String(p.displayName||"").toLocaleLowerCase().includes(term)).slice(0,20);
+      const profilesSnap=await get(dbRef(database,"profiles"));
+      const profiles=profilesSnap.val()||{};
+      const ids=Object.keys(profiles).filter(uid=>uid!==activeUser.uid);
+      const ownSnap=await get(dbRef(database,"friendRequests/"+activeUser.uid));
+      const ownRequests=ownSnap.val()||{};
+      const accepted=new Set();
+      Object.entries(ownRequests).forEach(([uid,r])=>{if(r&&r.status==="accepted")accepted.add(uid);});
+      const outgoing=await Promise.all(ids.map(async uid=>{
+        try{const s=await get(dbRef(database,"friendRequests/"+uid+"/"+activeUser.uid));const r=s.val();return r&&r.status==="accepted"?uid:null;}catch(e){return null;}
+      }));
+      outgoing.filter(Boolean).forEach(uid=>accepted.add(uid));
       results.innerHTML="";
-      if(!matches.length){results.textContent=words.none;return;}
-      for(const [uid,p] of matches){
-        const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:9px;padding:9px;margin:7px 0;border:1px solid #ffffff20;border-radius:12px;background:#24263a";
-        const img=document.createElement("img");img.src=p.photoURL||avatarOptions[0].url;img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff";
-        const name=document.createElement("strong");name.textContent=p.displayName||"Player";name.style.flex="1";
-        const send=document.createElement("button");send.textContent=words.send;send.style.cssText="padding:9px;border:0;border-radius:9px;background:#7541c8;color:#fff";
-        send.onclick=async()=>{send.disabled=true;try{const path="friendRequests/"+uid+"/"+activeUser.uid;await update(dbRef(database,path),{fromUid:activeUser.uid,fromName:profileData.displayName||activeUser.displayName||"Player",fromPhoto:profileData.photoURL||"",toUid:uid,status:"pending",createdAt:Date.now()});send.textContent=words.sent;}catch(e){send.disabled=false;send.textContent=words.error;console.error(e);}};
-        row.append(img,name,send);results.appendChild(row);
+      if(!accepted.size){results.textContent=words.noFriends;return;}
+      for(const uid of accepted){
+        const p=profiles[uid]||{};
+        results.appendChild(playerRow(p,words.message,()=>openChat(uid,p)));
       }
-    }catch(e){results.textContent=words.error;console.error(e);}
-  };
-  layer.querySelector("#showFriendRequests").onclick=async()=>{
-    results.textContent="…";
+    }catch(e){results.textContent=words.error;console.error("Friend list failed",e);}
+  }
+
+  async function showRequests(){
+    selectTab(1);results.textContent="…";
     try{
       const snap=await get(dbRef(database,"friendRequests/"+activeUser.uid)), requests=snap.val()||{};
       const pending=Object.entries(requests).filter(([,r])=>r&&r.status==="pending");
@@ -192,7 +218,73 @@ async function openFriends() {
         row.append(name,accept,reject);results.appendChild(row);
       }
     }catch(e){results.textContent=words.error;console.error(e);}
-  };
+  }
+
+  function showSearch(){
+    selectTab(2);
+    results.innerHTML='<input id="friendSearch" placeholder="'+words.search+'" style="'+fieldStyle+'"><button id="findPlayers" style="width:100%;padding:11px;border:0;border-radius:11px;background:#7541c8;color:#fff">'+words.find+'</button><div id="searchResults"></div>';
+    const searchResults=results.querySelector("#searchResults");
+    results.querySelector("#findPlayers").onclick=async()=>{
+      const term=results.querySelector("#friendSearch").value.trim().toLocaleLowerCase();
+      if(!term){searchResults.textContent=words.none;return;}
+      searchResults.textContent="…";
+      try{
+        const snap=await get(dbRef(database,"profiles")),users=snap.val()||{};
+        const matches=Object.entries(users).filter(([uid,p])=>uid!==activeUser.uid&&p&&String(p.displayName||"").toLocaleLowerCase().includes(term)).slice(0,20);
+        searchResults.innerHTML="";
+        if(!matches.length){searchResults.textContent=words.none;return;}
+        for(const [uid,p] of matches){
+          const row=playerRow(p,words.send,async()=>{
+            const btn=row.querySelector("button");btn.disabled=true;
+            try{await update(dbRef(database,"friendRequests/"+uid+"/"+activeUser.uid),{fromUid:activeUser.uid,fromName:profileData.displayName||activeUser.displayName||"Player",fromPhoto:profileData.photoURL||"",toUid:uid,status:"pending",createdAt:Date.now()});btn.textContent=words.sent;}
+            catch(e){btn.disabled=false;btn.textContent=words.error;console.error(e);}
+          });
+          searchResults.appendChild(row);
+        }
+      }catch(e){searchResults.textContent=words.error;console.error(e);}
+    };
+  }
+
+  function openChat(friendUid,friendProfile){
+    const chat=modal(words.message,
+      '<div id="chatMessages" style="height:48vh;overflow:auto;padding:8px;border:1px solid #ffffff20;border-radius:12px;background:#10111a"></div>'+
+      '<div style="display:flex;gap:7px;margin-top:10px"><input id="chatInput" maxlength="1000" placeholder="'+words.write+'" style="'+fieldStyle+';margin:0;flex:1;min-width:0"><button id="chatSend" style="padding:10px 13px;border:0;border-radius:10px;background:#7541c8;color:#fff">'+words.sendMessage+'</button></div>');
+    chat.querySelector("h2").textContent=friendProfile.displayName||words.message;
+    const box=chat.querySelector("#chatMessages");
+    const input=chat.querySelector("#chatInput");
+    const send=chat.querySelector("#chatSend");
+    let incoming=[],outgoing=[];
+    function renderMessages(){
+      const all=[...incoming,...outgoing].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+      box.innerHTML="";
+      all.forEach(m=>{
+        const bubble=document.createElement("div");
+        bubble.textContent=(m.fromUid===activeUser.uid?words.you+": ":"")+(m.text||"");
+        bubble.style.cssText="max-width:85%;margin:7px 0;padding:9px 11px;border-radius:12px;background:"+(m.fromUid===activeUser.uid?"#563b91":"#292b3d")+";margin-"+(m.fromUid===activeUser.uid?"left":"right")+":auto;overflow-wrap:anywhere";
+        box.appendChild(bubble);
+      });
+      box.scrollTop=box.scrollHeight;
+    }
+    const stopIncoming=onValue(dbRef(database,"messages/"+activeUser.uid+"/"+friendUid),snap=>{incoming=Object.values(snap.val()||{});renderMessages();});
+    const stopOutgoing=onValue(dbRef(database,"messages/"+friendUid+"/"+activeUser.uid),snap=>{outgoing=Object.values(snap.val()||{});renderMessages();});
+    chat.querySelector("[data-close]").addEventListener("click",()=>{stopIncoming();stopOutgoing();},{once:true});
+    send.onclick=async()=>{
+      const text=input.value.trim();if(!text)return;
+      send.disabled=true;
+      try{
+        const messageRef=push(dbRef(database,"messages/"+friendUid+"/"+activeUser.uid));
+        await set(messageRef,{fromUid:activeUser.uid,toUid:friendUid,text,createdAt:Date.now()});
+        input.value="";
+      }catch(e){alert(words.error);console.error("Message send failed",e);}
+      finally{send.disabled=false;}
+    };
+    input.addEventListener("keydown",e=>{if(e.key==="Enter")send.click();});
+  }
+
+  layer.querySelector("#tabFriends").onclick=showFriends;
+  layer.querySelector("#tabRequests").onclick=showRequests;
+  layer.querySelector("#tabSearch").onclick=showSearch;
+  await showFriends();
 }
 
 window.addEventListener("bingo-language-change",e=>{profileLanguage=e.detail?.language||"ku";profileButton.textContent=pt("profile");});
