@@ -1,6 +1,6 @@
 import { auth, database } from "./firebase.js";
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { ref as dbRef, get, set, update, onValue, serverTimestamp, onDisconnect } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { ref as dbRef, get, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 const header = document.querySelector(".topbar");
 const buttonStyle = "border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;background:#24263a;color:#fff;font:inherit;font-size:13px";
@@ -8,11 +8,7 @@ const profileButton = document.createElement("button");
 profileButton.type = "button";
 profileButton.textContent = "پرۆفایل";
 profileButton.style.cssText = buttonStyle;
-const playersButton = document.createElement("button");
-playersButton.type = "button";
-playersButton.textContent = "یاریزانەکان";
-playersButton.style.cssText = buttonStyle;
-header.append(profileButton, playersButton);
+header.append(profileButton);
 
 const avatarSeeds = [
   ["کەسایەتی ١","adventurer","Felix"],["کەسایەتی ٢","adventurer","Aneka"],["کەسایەتی ٣","adventurer","Jude"],["کەسایەتی ٤","adventurer","Milo"],
@@ -28,8 +24,7 @@ const avatarOptions = avatarSeeds.map(item => ({label:item[0],url:avatarUrl(item
 
 let activeUser = null;
 let profileData = {};
-let stopPlayers = null;
-let stopPresence = null;
+
 
 function modal(title, html) {
   const layer = document.createElement("div");
@@ -111,35 +106,14 @@ function escapeAttr(value) {
   return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
-function openPlayers() {
-  if (!activeUser) return alert("بۆ بینینی یاریزانەکان سەرەتا بچۆ ژوورەوە.");
-  const layer=modal("یاریزانەکانی BINGO",'<p id="playersStatus" style="color:#c3badf;font-size:13px">لیستەکە بار دەکرێت...</p><div id="playersList"></div>');
-  const list=layer.querySelector("#playersList"),status=layer.querySelector("#playersStatus");
-  if(stopPlayers) stopPlayers();
-  stopPlayers=onValue(dbRef(database,"profiles"),snapshot=>{
-    const people=[];snapshot.forEach(child=>people.push(child.val()));
-    people.sort((a,b)=>(a.displayName||"").localeCompare(b.displayName||""));
-    status.textContent=people.length?people.length+" یاریزان تۆمارکراون.":"هێشتا یاریزانێک نییە.";
-    list.innerHTML=people.map(p=>'<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff15"><img src="'+escapeAttr(p.photoURL||avatarOptions[0].url)+'" alt="" style="width:48px;height:48px;border-radius:14px;object-fit:cover;background:#fff"><strong>'+escapeAttr(p.displayName||"یاریزان")+'</strong></div>').join("");
-  },error=>{status.textContent="لیستەکە نەهات: "+(error.code||error.message);});
-  layer.querySelector("[data-close]").addEventListener("click",()=>{if(stopPlayers){stopPlayers();stopPlayers=null;}});
-}
 
 profileButton.onclick=openProfile;
-playersButton.onclick=openPlayers;
 onAuthStateChanged(auth,async user=>{
   activeUser=user;
-  profileButton.hidden=!user;playersButton.hidden=!user;
-  if(stopPresence){stopPresence();stopPresence=null;}
-  if(!user){profileData={};if(stopPlayers){stopPlayers();stopPlayers=null;}return;}
+  profileButton.hidden=!user;
+  if(!user){profileData={};return;}
   try{
     await ensureProfile(user);
     profileButton.textContent="پرۆفایل";
-    onValue(dbRef(database,".info/connected"),async snap=>{
-      if(snap.val()!==true)return;
-      const presenceRef=dbRef(database,"presence/"+user.uid);
-      await onDisconnect(presenceRef).remove();
-      await set(presenceRef,{online:true,lastSeen:serverTimestamp()});
-    });
   }catch(error){console.error("BINGO profile setup failed:",error);}
 });
