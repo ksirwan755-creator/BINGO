@@ -1,6 +1,6 @@
 import { auth, database } from "./firebase.js";
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { ref as dbRef, get, update, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { ref as dbRef, get, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 const header = document.querySelector(".topbar");
 const buttonStyle = "border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;background:#24263a;color:#fff;font:inherit;font-size:13px";
@@ -61,28 +61,6 @@ function openProfile() {
     <div id="avatarGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-height:43vh;overflow:auto;padding:3px"></div>
     <button id="saveProfile" style="width:100%;margin-top:15px;padding:14px;border:0;border-radius:13px;background:linear-gradient(100deg,#9a54ff,#6334d8);color:#fff;font-weight:900;font-size:15px">✓ پاشەکەوتکردن</button>
     <p id="profileStatus" role="status" style="font-size:12px;color:#ddd;text-align:center"></p>`);
-  const rosterButton=document.createElement("button");
-  rosterButton.type="button";
-  rosterButton.textContent="👥 یاریزانانی تۆمارکراو";
-  rosterButton.style.cssText="width:100%;margin-top:10px;padding:12px;border:1px solid #a98bff66;border-radius:12px;background:#29213f;color:#fff;font-weight:800";
-  const roster=document.createElement("div");
-  roster.style.cssText="display:none;margin-top:12px;padding:10px;border-radius:12px;background:#11121e";
-  roster.innerHTML='<p style="font-size:12px;color:#c9baff">لیستەکە بار دەکرێت...</p><div></div>';
-  layer.querySelector("#profileStatus").after(rosterButton,roster);
-  let stopRoster=null;
-  rosterButton.onclick=()=>{
-    const opening=roster.style.display==="none";
-    roster.style.display=opening?"block":"none";
-    if(!opening){if(stopRoster){stopRoster();stopRoster=null;}return;}
-    if(stopRoster)return;
-    stopRoster=onValue(dbRef(database,"profiles"),snapshot=>{
-      const people=[];snapshot.forEach(child=>people.push(child.val()));
-      people.sort((a,b)=>(a.displayName||"").localeCompare(b.displayName||""));
-      roster.querySelector("p").textContent=people.length?"کۆی یاریزانان: "+people.length:"هێشتا یاریزانێک تۆمار نەبووە."; 
-      roster.querySelector("div").innerHTML=people.map(p=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff15"><img src="'+escapeAttr(p.photoURL||avatarOptions[0].url)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff"><strong>'+escapeAttr(p.displayName||"یاریزان")+'</strong></div>').join("");
-    },error=>{roster.querySelector("p").textContent="هەڵە: "+(error.code||error.message);});
-  };
-  layer.querySelector("[data-close]").addEventListener("click",()=>{if(stopRoster)stopRoster();});
   let selected = current;
   const grid = layer.querySelector("#avatarGrid");
   avatarOptions.forEach(option => {
