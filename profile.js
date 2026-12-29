@@ -275,7 +275,7 @@ async function openFriends() {
         const messageRef=push(dbRef(database,"messages/"+friendUid+"/"+activeUser.uid));
         await set(messageRef,{fromUid:activeUser.uid,toUid:friendUid,text,createdAt:Date.now()});
         input.value="";
-      }catch(e){alert(words.error);console.error("Message send failed",e);}
+      }catch(e){alert(words.error+" ("+(e.code||e.message||"unknown")+")");console.error("Message send failed",e);}
       finally{send.disabled=false;}
     };
     input.addEventListener("keydown",e=>{if(e.key==="Enter")send.click();});
