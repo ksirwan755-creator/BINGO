@@ -181,7 +181,7 @@ profileButton.onclick=openProfile;
 onAuthStateChanged(auth,async user=>{
   activeUser=user;
   profileButton.hidden=true;
-  if (navProfileButton) navProfileButton.hidden=!user;
+  if (navProfileButton) navProfileButton.hidden=false;
   if(stopMessageNotifications){stopMessageNotifications();stopMessageNotifications=null;}
   seenIncomingMessageIds.clear();
   if(!user){profileData={};return;}
